@@ -1,6 +1,6 @@
 # hostctl
 
-![Version](https://img.shields.io/badge/version-v2026.11.18-informational)
+![Version](https://img.shields.io/badge/version-v2026.12.04-informational)
 [![ShellCheck](https://github.com/mews-se/hostctl/actions/workflows/shellcheck.yml/badge.svg)](https://github.com/mews-se/hostctl/actions/workflows/shellcheck.yml)
 ![Shell: Bash](https://img.shields.io/badge/shell-bash-4EAA25.svg?logo=gnubash&logoColor=white)
 ![Platform: Debian based](https://img.shields.io/badge/platform-Debian%20based-A81D33.svg?logo=debian&logoColor=white)
@@ -164,6 +164,13 @@ plain yes/no.
 SNMPD removal stops and disables the service and purges the package and its
 configuration after confirmation. Timestamped `snmpd.conf` backups are kept,
 and `lm-sensors` is left installed.
+
+### PiVPN on DietPi
+
+PiVPN's installer is written for Raspberry Pi OS. On DietPi, hostctl prints
+two hints before it starts: answer No to unattended upgrades, as DietPi masks
+the apt-daily timers, and on a Raspberry Pi answer Yes to DHCP reservation,
+as PiVPN would otherwise try to set a static IP with nmcli.
 
 ### PiVPN removal
 

@@ -43,7 +43,7 @@ if [ -z "$USER_HOME" ] || [ ! -d "$USER_HOME" ]; then
     exit 1
 fi
 
-SCRIPT_VERSION="v2026.11.18"
+SCRIPT_VERSION="v2026.12.04"
 LOG_FILE="$USER_HOME/hostctl.log"
 
 log() {
@@ -1630,6 +1630,14 @@ install_pivpn() {
     preflight_pivpn || return 1
 
     log "Installing PiVPN."
+
+    if [ -f /boot/dietpi/.version ]; then
+        echo
+        echo "DietPi detected. When the PiVPN installer asks about:"
+        echo "  Unattended Upgrades: answer No. DietPi masks the apt-daily timers, so it would never run."
+        echo "  DHCP Reservation (Raspberry Pi only): answer Yes. Otherwise PiVPN tries to set a"
+        echo "  static IP with nmcli, and DietPi has no NetworkManager."
+    fi
 
     if ! run_remote_root_script "PiVPN installer" "https://install.pivpn.io"; then
         log "PiVPN installation failed or was cancelled." "ERROR"
