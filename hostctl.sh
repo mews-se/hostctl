@@ -154,8 +154,8 @@ refresh_apt_package_lists() {
     # Fresh means either our own stamp from a recent successful update, or a
     # recently written list file (covers updates done by apt-daily or other
     # tools). If neither can tell, fall through to the update.
-    if find "$APT_UPDATE_STAMP" -mmin "-${max_age_minutes}" 2>/dev/null | grep -q . || \
-       find /var/lib/apt/lists -maxdepth 1 -type f -mmin "-${max_age_minutes}" 2>/dev/null | grep -q .; then
+    if grep -q . <<< "$(find "$APT_UPDATE_STAMP" -mmin "-${max_age_minutes}" 2>/dev/null)" || \
+       grep -q . <<< "$(find /var/lib/apt/lists -maxdepth 1 -type f -mmin "-${max_age_minutes}" 2>/dev/null)"; then
         log "APT package indexes were refreshed within the last ${max_age_minutes} minutes. Skipping update."
         return 0
     fi
@@ -616,7 +616,7 @@ clean_old_kernels() {
     if [ "${#selection[@]}" -gt 0 ]; then
         for pkg in "${selection[@]}"; do
             purge_list+=("$pkg")
-            if dpkg-query -W -f='${db:Status-Abbrev}' "linux-headers-${pkg#linux-image-}" 2>/dev/null | grep -q '^i'; then
+            if grep -q '^i' <<< "$(dpkg-query -W -f='${db:Status-Abbrev}' "linux-headers-${pkg#linux-image-}" 2>/dev/null)"; then
                 purge_list+=("linux-headers-${pkg#linux-image-}")
             fi
         done
@@ -1416,7 +1416,7 @@ install_distro_helper() {
         return 1
     fi
 
-    if ! head -n 1 "$tmp" | grep -q '^#!'; then
+    if ! grep -q '^#!' <<< "$(head -n 1 "$tmp")"; then
         rm -f "$tmp"
         log "Fetched distro helper is not a script; leaving the existing one alone." "WARN"
         return 1
@@ -1445,7 +1445,7 @@ install_distro_helper() {
 install_configure_snmpd() {
     log "Installing and configuring SNMPD."
 
-    if ! dpkg-query -W -f='${db:Status-Abbrev}' lm-sensors 2>/dev/null | grep -q '^i'; then
+    if ! grep -q '^i' <<< "$(dpkg-query -W -f='${db:Status-Abbrev}' lm-sensors 2>/dev/null)"; then
         wait_for_apt
         if sudo apt-get install -y lm-sensors; then
             log "lm-sensors package installed successfully."
@@ -1457,7 +1457,7 @@ install_configure_snmpd() {
         log "lm-sensors package is already installed. No changes needed."
     fi
 
-    if ! dpkg-query -W -f='${db:Status-Abbrev}' snmpd 2>/dev/null | grep -q '^i'; then
+    if ! grep -q '^i' <<< "$(dpkg-query -W -f='${db:Status-Abbrev}' snmpd 2>/dev/null)"; then
         wait_for_apt
         if sudo apt-get install -y snmpd; then
             log "snmpd package installed successfully."
@@ -1539,7 +1539,7 @@ EOF
 remove_snmpd() {
     log "Removing SNMPD."
 
-    if ! dpkg-query -W -f='${db:Status-Abbrev}' snmpd 2>/dev/null | grep -q '^i'; then
+    if ! grep -q '^i' <<< "$(dpkg-query -W -f='${db:Status-Abbrev}' snmpd 2>/dev/null)"; then
         log "snmpd is not installed. Nothing to remove."
         return 0
     fi
@@ -1678,7 +1678,7 @@ create_pivpn_clients() {
         # Match the client name as a whole field. grep -w is not enough here:
         # hyphens count as word boundaries, so "host-iph" would still match
         # an existing "host-iph-old" client.
-        if pivpn list | grep -Eq "(^|[[:space:]])${client}([[:space:]]|$)"; then
+        if grep -Eq "(^|[[:space:]])${client}([[:space:]]|$)" <<< "$(pivpn list)"; then
             log "Exists: $client"
         else
             log "Creating client: $client"
@@ -2051,7 +2051,7 @@ remove_docker_and_tools() {
     # are unknown to the configured repositories. Build a purge list from packages
     # that are actually installed so this action remains safe on hosts without Docker.
     for package in "${docker_packages[@]}"; do
-        if dpkg-query -W -f='${db:Status-Abbrev}' "$package" 2>/dev/null | grep -q '^i'; then
+        if grep -q '^i' <<< "$(dpkg-query -W -f='${db:Status-Abbrev}' "$package" 2>/dev/null)"; then
             installed_packages+=("$package")
         fi
     done
@@ -2145,7 +2145,7 @@ remove_docker_and_tools() {
 install_wakeonlan() {
     log "Installing Wake-on-LAN tools."
 
-    if dpkg-query -W -f='${db:Status-Abbrev}' wakeonlan 2>/dev/null | grep -q '^i'; then
+    if grep -q '^i' <<< "$(dpkg-query -W -f='${db:Status-Abbrev}' wakeonlan 2>/dev/null)"; then
         log "wakeonlan is already installed. No changes needed."
     else
         wait_for_apt
@@ -2515,7 +2515,7 @@ run_health_check() {
         echo "[WARN]  .bash_aliases missing"
     fi
 
-    if dpkg-query -W -f='${db:Status-Abbrev}' snmpd 2>/dev/null | grep -q '^i'; then
+    if grep -q '^i' <<< "$(dpkg-query -W -f='${db:Status-Abbrev}' snmpd 2>/dev/null)"; then
         echo "[OK]    snmpd package installed"
     else
         echo "[WARN]  snmpd package not installed"
@@ -2545,7 +2545,7 @@ run_health_check() {
         echo "[WARN]  Docker Compose plugin unavailable"
     fi
 
-    if id -nG "$SUDO_USER" | grep -qw docker; then
+    if grep -qw docker <<< "$(id -nG "$SUDO_USER")"; then
         echo "[OK]    User $SUDO_USER is in docker group"
     else
         echo "[WARN]  User $SUDO_USER is not in docker group"
@@ -2805,7 +2805,7 @@ configure_ufw() {
         pivpn_mask="$(grep -m1 '^subnetClass=' "$pivpn_setupvars" | cut -d= -f2- | tr -dc '0-9')"
         pivpn_lan_dev="$(grep -m1 '^IPv4dev=' "$pivpn_setupvars" | cut -d= -f2- | tr -dc 'a-z0-9')"
         if [ -n "$pivpn_net" ] && [ -n "$pivpn_mask" ] && [ -n "$pivpn_lan_dev" ]; then
-            if sudo ufw route delete allow in on "$pivpn_dev" from "${pivpn_net}/${pivpn_mask}" out on "$pivpn_lan_dev" to any 2>/dev/null | grep -q "Rule deleted"; then
+            if grep -q "Rule deleted" <<< "$(sudo ufw route delete allow in on "$pivpn_dev" from "${pivpn_net}/${pivpn_mask}" out on "$pivpn_lan_dev" to any 2>/dev/null)"; then
                 log "Removed PiVPN's subnet-scoped duplicate forward rule."
             fi
         fi
@@ -2818,7 +2818,7 @@ configure_ufw() {
     # are not cut off by the baseline. The port is read from the agentaddress
     # line in snmpd.conf when possible (the hostctl default is udp:161).
     local snmp_rule=""
-    if dpkg-query -W -f='${db:Status-Abbrev}' snmpd 2>/dev/null | grep -q '^i'; then
+    if grep -q '^i' <<< "$(dpkg-query -W -f='${db:Status-Abbrev}' snmpd 2>/dev/null)"; then
         local snmp_port
         snmp_port="$(awk '$1 == "agentaddress" {print $2}' /etc/snmp/snmpd.conf 2>/dev/null | \
             grep -oE '[0-9]+$' | head -n1)"
