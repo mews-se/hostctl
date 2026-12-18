@@ -43,7 +43,7 @@ if [ -z "$USER_HOME" ] || [ ! -d "$USER_HOME" ]; then
     exit 1
 fi
 
-SCRIPT_VERSION="v2026.12.04"
+SCRIPT_VERSION="v2026.12.18"
 LOG_FILE="$USER_HOME/hostctl.log"
 
 log() {
@@ -2628,8 +2628,12 @@ run_health_check() {
 
     # Pending package updates, based on the current package lists. The count
     # is only as fresh as the last apt-get update (run at script startup).
-    local pending_updates
-    pending_updates="$(apt-get -s dist-upgrade 2>/dev/null | grep -c '^Inst ' || true)"
+    local pending_updates apt_sim
+    if ! apt_sim="$(apt-get -s dist-upgrade 2>/dev/null)"; then
+        echo "[WARN]  Could not check for package updates (apt-get -s dist-upgrade failed)"
+        return 0
+    fi
+    pending_updates="$(grep -c '^Inst ' <<<"$apt_sim" || true)"
     if [ "$pending_updates" -eq 0 ]; then
         echo "[OK]    No pending package updates"
     else
