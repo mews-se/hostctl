@@ -43,7 +43,7 @@ if [ -z "$USER_HOME" ] || [ ! -d "$USER_HOME" ]; then
     exit 1
 fi
 
-SCRIPT_VERSION="v2026.12.18"
+SCRIPT_VERSION="v2026.12.22"
 LOG_FILE="$USER_HOME/hostctl.log"
 
 log() {
@@ -1309,6 +1309,7 @@ alias fa="fastfetch"
 alias fanauto="sudo dellfan auto"
 alias fanmax="sudo dellfan max"
 alias ff="fastfetch -c all.jsonc"
+alias firmabok="ssh dietpi@10.0.0.17"
 alias flight="ssh root@10.0.1.12"
 alias hostctl="rm -rf ~/hostctl && git clone https://github.com/mews-se/hostctl.git ~/hostctl"
 alias kodipi="ssh dietpi@10.0.0.7"
@@ -1325,7 +1326,6 @@ alias sen="watch -n 1 sensors"
 alias tb="ssh dietpi@10.0.0.97"
 alias teslamate="ssh dietpi@10.0.0.14"
 alias testpi="ssh dietpi@10.0.0.8"
-alias testpi5="ssh dietpi@10.0.0.17"
 alias woldellpi="wakeonlan 70:b5:e8:76:12:8d"
 alias wolprox="wakeonlan c0:25:a5:94:75:ee"
 alias woltb7="wakeonlan a8:5e:45:cd:db:cb"
